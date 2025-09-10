@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Saathi</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <style>
+    :root { --brand:#6ff7ca; --text-dark:#0b1220; --muted:#3c4a58; --surface:#ffffff; --border: rgba(11,18,32,.12); --primary:#199e7f; --primary-600:#14866c; }
+    body { background:#f7fffb; color: var(--text-dark); }
+    .app-navbar { background: var(--brand); }
+    .app-navbar .navbar-brand { color: var(--text-dark) !important; font-weight: 800; font-size: 2rem; }
+    .app-navbar .nav-link { color: var(--text-dark) !important; font-weight: 600; }
+    .app-footer { background: var(--brand); color: var(--text-dark); border-top: 1px solid var(--border); }
+    .card { background: var(--surface); border: 1px solid var(--border); }
+    .form-control, .form-select { background:#fff; color:var(--text-dark); border-color:var(--border); }
+    .form-control:focus, .form-select:focus { border-color:#1abc9c; box-shadow: 0 0 0 .2rem rgba(26,188,156,.15); }
+    .btn-primary { background: var(--primary); border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-600); border-color: var(--primary-600); }
+    .dropzone { border: 2px dashed var(--border); border-radius: 10px; padding: 16px; text-align:center; color:var(--muted); background: #ffffff; }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <nav class="navbar navbar-expand-lg app-navbar shadow-sm sticky-top">
+    <div class="container-fluid position-relative">
+      <a class="navbar-brand mx-auto" href="index.html">Saathi</a>
+      <button class="navbar-toggler position-absolute end-0 me-2" type="button" data-bs-toggle="collapse" data-bs-target="#navMain">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div id="navMain" class="collapse navbar-collapse">
+        <ul class="navbar-nav mx-auto">
+          <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="view-doubts.html">View Doubts</a></li>
+          <li class="nav-item"><a class="nav-link ask-link" href="ask-doubt.html">Ask Doubt</a></li>
+          <li class="nav-item"><a class="nav-link" href="dashboard.html">Dashboard</a></li>
+        </ul>
+        <ul class="navbar-nav ms-auto" id="authArea"></ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container py-4">
+    <div class="card p-3">
+      <form id="doubtForm">
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label">Subject</label>
+            <select id="subject" class="form-select" required>
+              <option value="">Choose...</option>
+              <option>Python</option>
+              <option>Java</option>
+              <option>JavaScript</option>
+              <option>HTML & CSS</option>
+              <option>DBMS</option>
+              <option>DSA</option>
+            </select>
+          </div>
+          <div class="col-md-8">
+            <label class="form-label">Title</label>
+            <input id="title" class="form-control" placeholder="Short summary (e.g., Two Sum logic confusion)" required />
+          </div>
+          <div class="col-12">
+            <label class="form-label">Your Doubt</label>
+            <textarea id="question" class="form-control" rows="4" placeholder="Describe your problem..." required></textarea>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Attach Image (optional)</label>
+            <div class="dropzone" id="dropzone">
+              <i class="bi bi-upload me-1"></i>
+              Drag & drop or click to upload
+              <input type="file" id="imageInput" accept="image/*" hidden />
+            </div>
+            <div class="preview mt-2" id="preview"></div>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary mt-3 w-100">Submit</button>
+      </form>
+    </div>
+    <div id="msg" class="mt-2"></div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="app-footer text-center py-3 mt-auto">
+    <div class="container small">© 2025 Saathi. All rights reserved.</div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // Require login to access this page
+    function meId(){ return localStorage.getItem('currentUserId'); }
+    if(!meId()){ location.href = 'login.html'; }
+
+    // Header auth
+    function users(){ return JSON.parse(localStorage.getItem('users')||'[]'); }
+    (function renderAuth(){
+      const uid = meId();
+      const authArea = document.getElementById('authArea');
+      if(!authArea) return;
+      const us = users();
+      if(!uid){
+        authArea.innerHTML = `<li class="nav-item"><a class="nav-link" href="login.html">Login</a></li><li class="nav-item"><a class="nav-link" href="signup.html">Sign Up</a></li>`;
+      } else {
+        const u = us.find(x=>String(x.id)===String(uid));
+        const name = u?.name || 'User';
+        authArea.innerHTML = `
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">${name}</a>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><a class="dropdown-item" href="dashboard.html">Dashboard</a></li>
+              <li><a class="dropdown-item" href="view-doubts.html">View Doubts</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><button class="dropdown-item" onclick="localStorage.removeItem('currentUserId'); location.reload();">Logout</button></li>
+            </ul>
+          </li>`;
+      }
+    })();
+
+    // Prefill subject from query
+    const params = new URLSearchParams(location.search);
+    const sub = params.get('subject');
+    if(sub) document.getElementById('subject').value = sub;
+
+    // Image handling
+    const dropzone = document.getElementById('dropzone');
+    const imageInput = document.getElementById('imageInput');
+    const preview = document.getElementById('preview');
+    dropzone.addEventListener('click', ()=> imageInput.click());
+    dropzone.addEventListener('dragover', e=>{ e.preventDefault(); });
+    dropzone.addEventListener('drop', e=>{ e.preventDefault(); if(e.dataTransfer.files[0]) { imageInput.files = e.dataTransfer.files; showPreview(); }});
+    imageInput.addEventListener('change', showPreview);
+
+    let imageDataUrl = '';
+    function showPreview(){
+      const file = imageInput.files[0];
+      if(!file) return;
+      const reader = new FileReader();
+      reader.onload = ()=>{ imageDataUrl = reader.result; preview.innerHTML = `<img src="${imageDataUrl}" alt="preview" class="img-fluid rounded" style="max-height:220px; object-fit:contain;"/>`; };
+      reader.readAsDataURL(file);
+    }
+
+    const currentUserId = meId();
+
+    document.getElementById('doubtForm').addEventListener('submit', function(e){
+      e.preventDefault();
+      const subject = document.getElementById('subject').value;
+      const title = document.getElementById('title').value.trim();
+      const question = document.getElementById('question').value.trim();
+      const doubts = JSON.parse(localStorage.getItem('doubts')||'[]');
+      const id = Date.now();
+      doubts.push({ id, subject, title, question, image: imageDataUrl || null, userId: currentUserId || null, likes:0, views:0, createdAt: new Date().toISOString(), solutions: [], reviews: [] });
+      localStorage.setItem('doubts', JSON.stringify(doubts));
+
+      // Increment asked count for logged in user
+      if(currentUserId){
+        const list = users();
+        const idx = list.findIndex(u=>String(u.id)===String(currentUserId));
+        if(idx>-1){ list[idx].stats = list[idx].stats||{asked:0, solved:0}; list[idx].stats.asked++; localStorage.setItem('users', JSON.stringify(list)); }
+      }
+
+      const msg = document.getElementById('msg');
+      msg.className='text-success';
+      msg.textContent = 'Doubt submitted! Redirecting to View Doubts...';
+      setTimeout(()=> location.href='view-doubts.html', 700);
+    });
+  </script>
+</body>
+</html>

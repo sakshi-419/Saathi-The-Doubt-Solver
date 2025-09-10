@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Saathi</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <style>
+    :root { --brand:#6ff7ca; --text-dark:#0b1220; --muted:#3c4a58; --surface:#ffffff; --border: rgba(11,18,32,.12); --primary:#199e7f; --primary-600:#14866c; }
+    body { background:#f7fffb; color: var(--text-dark); }
+    .app-navbar { background: var(--brand); }
+    .app-navbar .navbar-brand { color: var(--text-dark) !important; font-weight: 800; font-size: 2rem; }
+    .app-navbar .nav-link { color: var(--text-dark) !important; font-weight: 600; }
+    .app-footer { background: var(--brand); color: var(--text-dark); border-top: 1px solid var(--border); }
+    .card { background: var(--surface); border: 1px solid var(--border); }
+    .card:hover { transform: translateY(-3px); transition: transform .15s ease; }
+    .chip { display:inline-block; padding:.25rem .55rem; border:1px solid var(--border); color: var(--text-dark); border-radius:999px; font-size:.8rem; margin-right:.35rem; background:#f1fff9; }
+    .filter .form-select { background:#fff; color:var(--text-dark); border-color:var(--border); }
+    .btn-primary { background: var(--primary); border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-600); border-color: var(--primary-600); }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <nav class="navbar navbar-expand-lg app-navbar shadow-sm sticky-top">
+    <div class="container-fluid position-relative">
+      <a class="navbar-brand mx-auto" href="index.html">Saathi</a>
+      <button class="navbar-toggler position-absolute end-0 me-2" type="button" data-bs-toggle="collapse" data-bs-target="#navMain">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div id="navMain" class="collapse navbar-collapse">
+        <ul class="navbar-nav mx-auto">
+          <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="view-doubts.html">View Doubts</a></li>
+          <li class="nav-item"><a class="nav-link ask-link" href="ask-doubt.html">Ask Doubt</a></li>
+          <li class="nav-item"><a class="nav-link" href="dashboard.html">Dashboard</a></li>
+        </ul>
+        <ul class="navbar-nav ms-auto" id="authArea"></ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container py-4">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <div></div>
+      <div class="filter d-flex gap-2">
+        <select id="subjectFilter" class="form-select form-select-sm" style="width: 180px;">
+          <option value="">All Subjects</option>
+          <option>Python</option>
+          <option>Java</option>
+          <option>JavaScript</option>
+          <option>HTML & CSS</option>
+          <option>DBMS</option>
+          <option>DSA</option>
+        </select>
+        <select id="sortBy" class="form-select form-select-sm" style="width: 180px;">
+          <option value="new">Newest</option>
+          <option value="likes">Most Liked</option>
+          <option value="views">Most Viewed</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="doubtList" class="row g-3"></div>
+  </div>
+
+  <!-- Modal: View / Solve Doubt -->
+  <div class="modal fade" id="doubtModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header" style="background: var(--brand);">
+          <h5 class="modal-title" id="modalTitle"></h5>
+          <button class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-2" id="modalSubject"></div>
+          <div class="mb-2 small text-muted" id="modalMeta"></div>
+          <div id="modalImage" class="mb-3"></div>
+          <p id="modalQuestion" class="mb-3"></p>
+
+          <div class="d-flex align-items-center gap-2 mb-3">
+            <button id="likeBtn" class="btn btn-sm btn-primary"><i class="bi bi-hand-thumbs-up me-1"></i><span id="likeCount">0</span></button>
+            <span class="small text-muted"><i class="bi bi-eye me-1"></i><span id="viewCount">0</span> views</span>
+          </div>
+
+          <hr>
+          <div class="d-flex align-items-center justify-content-between">
+            <h6 class="mb-0">Solutions</h6>
+            <span class="small text-muted">Most liked first</span>
+          </div>
+          <div id="solutionsList" class="mb-2 small mt-2"></div>
+          <form id="solutionForm" class="mb-3">
+            <textarea class="form-control mb-2" id="solutionText" rows="3" placeholder="Add your solution..." required></textarea>
+            <button class="btn btn-success btn-sm" type="submit"><i class="bi bi-send me-1"></i>Post Solution</button>
+          </form>
+
+          <h6>Reviews</h6>
+          <div id="reviewsList" class="mb-2 small"></div>
+          <form id="reviewForm">
+            <div class="input-group">
+              <input class="form-control" id="reviewText" placeholder="Leave a review or appreciation..." required />
+              <button class="btn btn-outline-dark" type="submit">Post</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="app-footer text-center py-3 mt-auto">
+    <div class="container small">© 2025 Saathi. All rights reserved.</div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // Auth header and Ask Doubt protection
+    function getUsers(){ return JSON.parse(localStorage.getItem('users')||'[]'); }
+    function meId(){ return localStorage.getItem('currentUserId'); }
+    (function renderAuth(){
+      const uid = meId();
+      const authArea = document.getElementById('authArea');
+      if(!authArea) return;
+      const users = getUsers();
+      if(!uid){
+        authArea.innerHTML = `
+          <li class="nav-item"><a class="nav-link" href="login.html">Login</a></li>
+          <li class="nav-item"><a class="nav-link" href="signup.html">Sign Up</a></li>`;
+      } else {
+        const u = users.find(x=>String(x.id)===String(uid));
+        const name = u?.name || 'User';
+        authArea.innerHTML = `
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown"><i class="bi bi-person-circle me-1"></i>${name}</a>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><a class="dropdown-item" href="dashboard.html"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a></li>
+              <li><a class="dropdown-item" href="view-doubts.html"><i class="bi bi-people me-2"></i>View Doubts</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><button class="dropdown-item" onclick="localStorage.removeItem('currentUserId'); location.reload();"><i class="bi bi-box-arrow-right me-2"></i>Logout</button></li>
+            </ul>
+          </li>`;
+      }
+    })();
+    function ensureLoginOrRedirect(e){ if(!meId()){ e.preventDefault(); location.href='login.html'; } }
+    document.querySelectorAll('a.ask-link').forEach(a=> a.addEventListener('click', ensureLoginOrRedirect));
+
+    const listEl = document.getElementById('doubtList');
+    const subjectFilter = document.getElementById('subjectFilter');
+    const sortBy = document.getElementById('sortBy');
+
+    function getDoubts(){ return JSON.parse(localStorage.getItem('doubts')||'[]'); }
+    function saveDoubts(v){ localStorage.setItem('doubts', JSON.stringify(v)); }
+
+    function totalLikes(d){
+      const base = d.likes||0; const sol = (d.solutions||[]).reduce((s,x)=> s + (x.likes||0), 0);
+      return base + sol;
+    }
+
+    function render(){
+      const subj = subjectFilter.value;
+      const sort = sortBy.value;
+      let data = getDoubts();
+      if(subj) data = data.filter(d=>d.subject===subj);
+      if(sort==='new') data.sort((a,b)=> (b.id||0)-(a.id||0));
+      if(sort==='likes') data.sort((a,b)=> totalLikes(b)-totalLikes(a));
+      if(sort==='views') data.sort((a,b)=> (b.views||0)-(a.views||0));
+
+      const users = getUsers();
+      listEl.innerHTML = data.map(d=>{
+        const u = users.find(x=>String(x.id)===String(d.userId));
+        const likesAgg = totalLikes(d);
+        return `
+        <div class="col-md-6">
+          <div class="card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <div class="chip">${d.subject||'General'}</div>
+                <h5 class="mt-1">${d.title||'Untitled'}</h5>
+              </div>
+              <div class="text-end small text-muted">
+                <div title="Total likes (question + solutions)"><i class="bi bi-hand-thumbs-up me-1"></i>${likesAgg}</div>
+                <div><i class="bi bi-eye me-1"></i>${d.views||0}</div>
+              </div>
+            </div>
+            ${d.image ? `<img src="${d.image}" class="img-fluid rounded mt-2" alt="attachment">` : ''}
+            <p class="mt-2">${d.question}</p>
+            <div class="small text-muted">By: ${u?u.name:'Anonymous'}</div>
+            <button class="btn btn-sm btn-primary mt-2" data-id="${d.id}" onclick="openModal(${d.id})">View / Solve</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    subjectFilter.onchange = render; sortBy.onchange = render;
+
+    // Modal logic
+    let activeId = null; let modalRef = null;
+    function openModal(id){
+      activeId = id;
+      const arr = getDoubts();
+      const d = arr.find(x=>x.id===id);
+      if(!d) return;
+      // increase views
+      d.views = (d.views||0)+1; saveDoubts(arr.map(x=> x.id===id? d : x));
+
+      document.getElementById('modalTitle').textContent = d.title || 'Untitled';
+      document.getElementById('modalSubject').innerHTML = `<span class='chip'>${d.subject||'General'}</span>`;
+      const u = getUsers().find(u=>String(u.id)===String(d.userId));
+      document.getElementById('modalMeta').textContent = `By ${u?u.name:'Anonymous'} • ${new Date(d.createdAt||d.id).toLocaleString()}`;
+      document.getElementById('modalQuestion').textContent = d.question;
+      document.getElementById('modalImage').innerHTML = d.image? `<img src='${d.image}' class='img-fluid rounded'>` : '';
+      document.getElementById('likeCount').textContent = d.likes||0;
+      document.getElementById('viewCount').textContent = d.views||0;
+      renderSolutionsReviews(d);
+
+      const el = document.getElementById('doubtModal');
+      modalRef = new bootstrap.Modal(el);
+      modalRef.show();
+    }
+
+    function renderSolutionsReviews(d){
+      // Solutions (most liked first)
+      const sol = [...(d.solutions||[])].sort((a,b)=> (b.likes||0)-(a.likes||0));
+      const solHtml = sol.length ? sol.map(s=> `
+        <div class='mb-2 p-2 border rounded d-flex justify-content-between align-items-start gap-2'>
+          <div>
+            ${s.text}
+            <div class='small text-muted mt-1'>by ${s.author||'Anonymous'}</div>
+          </div>
+          <button class='btn btn-sm btn-outline-dark sol-like-btn' data-sid='${s.id||''}' title='Like solution'>
+            <i class='bi bi-hand-thumbs-up me-1'></i><span>${s.likes||0}</span>
+          </button>
+        </div>
+      `).join('') : '<div class="text-muted">No solutions yet.</div>';
+      document.getElementById('solutionsList').innerHTML = solHtml;
+
+      // Reviews
+      const rev = d.reviews||[];
+      document.getElementById('reviewsList').innerHTML = rev.length? rev.map(r=> `<div class='mb-1'><i class='bi bi-chat-right-quote me-1'></i>${r.text} <span class='small text-muted'>— ${r.author||'Anonymous'}</span></div>`).join('') : '<div class="text-muted">No reviews yet.</div>';
+    }
+
+    document.getElementById('likeBtn').onclick = function(){
+      if(activeId==null) return;
+      const arr = getDoubts();
+      const idx = arr.findIndex(x=>x.id===activeId); if(idx===-1) return;
+      arr[idx].likes = (arr[idx].likes||0)+1; saveDoubts(arr);
+      document.getElementById('likeCount').textContent = arr[idx].likes;
+      render(); // refresh aggregated likes in list
+    }
+
+    // Delegate solution like button clicks
+    document.getElementById('solutionsList').addEventListener('click', function(e){
+      const btn = e.target.closest('.sol-like-btn');
+      if(!btn || activeId==null) return;
+      const sid = Number(btn.dataset.sid);
+      const arr = getDoubts();
+      const dIdx = arr.findIndex(x=>x.id===activeId); if(dIdx===-1) return;
+      const sols = arr[dIdx].solutions = arr[dIdx].solutions || [];
+      // Backfill IDs for older solutions if missing
+      sols.forEach(s=>{ if(!('id' in s)) s.id = Date.now() + Math.floor(Math.random()*1000); if(s.likes==null) s.likes = 0; });
+      const sIdx = sols.findIndex(s=> Number(s.id)===sid);
+      if(sIdx===-1) return;
+      sols[sIdx].likes = (sols[sIdx].likes||0)+1;
+      saveDoubts(arr);
+      // Re-render solutions and list aggregates
+      renderSolutionsReviews(arr[dIdx]);
+      render();
+    });
+
+    document.getElementById('solutionForm').addEventListener('submit', function(e){
+      e.preventDefault(); if(activeId==null) return;
+      const text = document.getElementById('solutionText').value.trim(); if(!text) return;
+      const arr = getDoubts(); const idx = arr.findIndex(x=>x.id===activeId); if(idx===-1) return;
+      const author = (getUsers().find(u=>String(u.id)===String(meId()))||{}).name || 'Anonymous';
+      const sid = Date.now();
+      arr[idx].solutions = arr[idx].solutions||[]; arr[idx].solutions.push({ id: sid, text, author, likes: 0, createdAt: Date.now() });
+      saveDoubts(arr); document.getElementById('solutionText').value='';
+      renderSolutionsReviews(arr[idx]);
+
+      // If solution author is logged-in, increment solved count
+      const uid = meId(); if(uid){
+        const us = getUsers(); const i = us.findIndex(u=>String(u.id)===String(uid));
+        if(i>-1){ us[i].stats = us[i].stats||{asked:0, solved:0}; us[i].stats.solved++; localStorage.setItem('users', JSON.stringify(us)); }
+      }
+      render(); // refresh list aggregates
+    });
+
+    document.getElementById('reviewForm').addEventListener('submit', function(e){
+      e.preventDefault(); if(activeId==null) return;
+      const text = document.getElementById('reviewText').value.trim(); if(!text) return;
+      const arr = getDoubts(); const idx = arr.findIndex(x=>x.id===activeId); if(idx===-1) return;
+      const author = (getUsers().find(u=>String(u.id)===String(meId()))||{}).name || 'Anonymous';
+      arr[idx].reviews = arr[idx].reviews||[]; arr[idx].reviews.push({ text, author, createdAt: Date.now() });
+      saveDoubts(arr); document.getElementById('reviewText').value='';
+      renderSolutionsReviews(arr[idx]);
+    });
+
+    render();
+  </script>
+</body>
+</html>
